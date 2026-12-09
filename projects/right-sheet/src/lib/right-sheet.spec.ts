@@ -5,7 +5,7 @@ import { OverlayContainer, ScrollStrategy } from '@angular/cdk/overlay';
 import { ViewportRuler } from '@angular/cdk/scrolling';
 import { Location } from '@angular/common';
 import { SpyLocation } from '@angular/common/testing';
-import { Component, Directive, Inject, Injector, NgModule, TemplateRef, ViewChild, ViewContainerRef, } from '@angular/core';
+import { Component, Directive, Inject, Injector, NgModule, NgZone, provideZoneChangeDetection, TemplateRef, ViewChild, ViewContainerRef, } from '@angular/core';
 import { ComponentFixture, fakeAsync, flush, flushMicrotasks, inject, TestBed, tick, } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MAT_RIGHT_SHEET_DEFAULT_OPTIONS, MatRightSheet } from './right-sheet';
@@ -1133,6 +1133,38 @@ describe('MatRightSheet with default options', () => {
     body.removeChild(button);
     body.removeChild(otherButton);
 
+  }));
+});
+
+describe('MatRightSheet in a zone-based app', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [MatRightSheetModule, RightSheetTestModule],
+      providers: [provideZoneChangeDetection()],
+    });
+  });
+
+  afterEach(() => TestBed.inject(OverlayContainer).ngOnDestroy());
+
+  it('should emit afterDismissed inside the Angular zone when closed via escape or the backdrop', fakeAsync(() => {
+    const zone = TestBed.inject(NgZone);
+    const rightSheet = TestBed.inject(MatRightSheet);
+    const overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
+    const closeViaEscape = () => dispatchKeyboardEvent(document.body, 'keydown', ESCAPE);
+    const closeViaBackdrop = () =>
+      (overlayContainerElement.querySelector('.cdk-overlay-backdrop') as HTMLElement).click();
+
+    for (const close of [closeViaEscape, closeViaBackdrop]) {
+      const ref = zone.run(() => rightSheet.open(PizzaMsg));
+      flush();
+      let dismissedInZone: boolean | undefined;
+      ref.afterDismissed().subscribe(() => (dismissedInZone = NgZone.isInAngularZone()));
+
+      close();
+      flush();
+
+      expect(dismissedInZone).toBe(true);
+    }
   }));
 });
 

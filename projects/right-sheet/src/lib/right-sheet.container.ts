@@ -245,11 +245,9 @@ export class MatRightSheetContainer extends BasePortalOutlet
    * waiting on `afterOpened` / `afterDismissed` behave as before.
    */
   private _simulateAnimation(animationName: string) {
-    this._ngZone.run(() => {
-      const element = this._elementRef.nativeElement;
-      this._handleAnimationEvent(true, animationName, element);
-      Promise.resolve().then(() => this._handleAnimationEvent(false, animationName, element));
-    });
+    const element = this._elementRef.nativeElement;
+    this._handleAnimationEvent(true, animationName, element);
+    Promise.resolve().then(() => this._handleAnimationEvent(false, animationName, element));
   }
 
   private _toggleClass(cssClass: string, add: boolean) {
